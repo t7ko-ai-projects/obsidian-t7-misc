@@ -1,0 +1,19 @@
+/* Image sizes: label at the right end of a file row in the file explorer. */
+.nav-file-title .t7-misc-size {
+	margin-inline-start: auto;
+	padding-inline-start: var(--size-4-2);
+	flex-shrink: 0;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.nav-file-title .t7-misc-size.t7-misc-size-warn {
+	color: var(--text-warning);
+	font-weight: var(--font-semibold);
+}
+
+.t7-misc-status.t7-misc-size-warn {
+	color: var(--text-warning);
+}
