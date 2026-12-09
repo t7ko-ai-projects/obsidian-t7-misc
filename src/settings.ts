@@ -12,6 +12,12 @@ export interface T7MiscSettings {
 	statusBar: boolean;
 	/** Tooltip with size and dimensions on images embedded in notes. */
 	hoverTooltip: boolean;
+	/** Folder for notes made by the case commands ("" = vault root). */
+	casesFolder: string;
+	/** Template (vault path or name) for "Add new case". */
+	caseTemplate: string;
+	/** Template (vault path or name) for "Add new simple case". */
+	simpleCaseTemplate: string;
 }
 
 export const DEFAULT_SETTINGS: T7MiscSettings = {
@@ -19,7 +25,16 @@ export const DEFAULT_SETTINGS: T7MiscSettings = {
 	warnAboveKb: 500,
 	statusBar: true,
 	hoverTooltip: true,
+	casesFolder: "Cases",
+	caseTemplate: "",
+	simpleCaseTemplate: "",
 };
+
+const TEXT_SETTINGS = [
+	"casesFolder",
+	"caseTemplate",
+	"simpleCaseTemplate",
+] as const;
 
 /** Merge stored data over the defaults, dropping anything malformed. */
 export function normalizeSettings(data: unknown): T7MiscSettings {
@@ -47,6 +62,12 @@ export function normalizeSettings(data: unknown): T7MiscSettings {
 	}
 	if (typeof raw.hoverTooltip === "boolean") {
 		settings.hoverTooltip = raw.hoverTooltip;
+	}
+	for (const key of TEXT_SETTINGS) {
+		const value = raw[key];
+		if (typeof value === "string") {
+			settings[key] = value.trim();
+		}
 	}
 	return settings;
 }
@@ -122,6 +143,37 @@ export class T7MiscSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					}),
 			);
+
+		new Setting(containerEl).setName("Cases").setHeading();
+		const text = (
+			name: string,
+			desc: string,
+			key: (typeof TEXT_SETTINGS)[number],
+		) =>
+			new Setting(containerEl)
+				.setName(name)
+				.setDesc(desc)
+				.addText((input) =>
+					input.setValue(settings[key]).onChange(async (value) => {
+						settings[key] = value.trim();
+						await this.plugin.saveSettings();
+					}),
+				);
+		text(
+			"Folder for new cases",
+			"Vault folder where the case commands create notes. Created if missing.",
+			"casesFolder",
+		);
+		text(
+			"Template for a new case",
+			'Template note for "Add new case": a vault path or a note name. Run through Templater.',
+			"caseTemplate",
+		);
+		text(
+			"Template for a new simple case",
+			'Template note for "Add new simple case": a vault path or a note name. Run through Templater.',
+			"simpleCaseTemplate",
+		);
 
 		new Setting(containerEl)
 			.setName("Version")

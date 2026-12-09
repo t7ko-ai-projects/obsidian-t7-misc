@@ -22,6 +22,18 @@ For deciding quickly whether a freshly added image needs compressing.
 The plugin only reads file metadata and, for the dimensions, loads the image the same
 way Obsidian displays it. It never changes any file.
 
+### New case notes
+
+Two commands, **Add new case** and **Add new simple case**, ask for a case name and
+create a note with that name in a set folder from a template. The template runs through
+[Templater](https://github.com/SilentVoid13/Templater), so its `<% %>` code runs and the
+cursor lands at `<% tp.file.cursor() %>`, as with Templater's own "Create new note from
+template". If the note already exists, it is opened instead.
+
+Set them up in the plugin's settings: the folder (created if missing) and one template
+per command, as a vault path (`Templates/case.md`, `/case`) or a note name. Needs the
+Templater plugin enabled.
+
 ## Installation
 
 Not in the community plugin list. Either:

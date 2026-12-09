@@ -17,3 +17,9 @@
 .t7-misc-status.t7-misc-size-warn {
 	color: var(--text-warning);
 }
+
+/* Case name dialog: the reason a name cannot be used. */
+.t7-misc-case-error {
+	color: var(--text-error);
+	min-height: 1.5em;
+}

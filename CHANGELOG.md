@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- New commands "Add new case" and "Add new simple case": ask for a name and create the
+  note in a set folder from a template, through Templater (its code runs and the cursor
+  jumps to `tp.file.cursor()`). The folder and both templates are set in the settings.
+
 ## 0.1.0
 
 - First version: image sizes in the file explorer (highlighted above a threshold), in

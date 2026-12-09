@@ -1,4 +1,5 @@
 import { Plugin } from "obsidian";
+import { CasesFeature } from "./cases/cases";
 import { ImageSizeFeature } from "./image-size/image-size";
 import {
 	normalizeSettings,
@@ -16,6 +17,8 @@ export default class T7MiscPlugin extends Plugin {
 
 		this.imageSize = new ImageSizeFeature(this);
 		this.imageSize.load();
+
+		new CasesFeature(this).load();
 	}
 
 	onunload(): void {

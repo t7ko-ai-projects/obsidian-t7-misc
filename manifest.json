@@ -1,7 +1,7 @@
 {
 	"id": "t7-misc",
 	"name": "Misc (t7)",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"minAppVersion": "1.7.2",
 	"description": "Small uncategorized helpers. Image file sizes in the file explorer, the status bar and on hover.",
 	"author": "t7ko",

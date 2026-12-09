@@ -27,6 +27,7 @@ anything personal there.
 | `src/settings.ts`              | Settings, their validation, settings tab.                    |
 | `src/image-size/format.ts`     | Pure: image extensions, size formatting, embed parsing.      |
 | `src/image-size/image-size.ts` | File explorer labels, status bar, hover tooltip, dimensions. |
+| `src/cases/`                   | "Add new case" commands: name dialog, Templater call.        |
 | `tests/`                       | Node test runner through esbuild (`test.config.mjs`).        |
 | `scripts/release-github.mjs`   | BRAT-compatible GitHub release (tag = version, three files). |
 | `scripts/local-build-env.mjs`  | Reads the test-vault plugin path from `.env`.                |
@@ -48,6 +49,22 @@ anything personal there.
   guarded).
 - Hover: one `mouseover` listener on the document; an `img` inside `.internal-embed[src]`
   gets a `title` with size and, once loaded, dimensions.
+
+## Cases: design
+
+- `src/cases/names.ts` (pure: name checks, folder and template paths) and
+  `src/cases/cases.ts` (commands, Templater call, name dialog).
+- The note is made by Templater's `create_new_note_from_template(template, folder, name,
+true)` on `app.plugins.plugins["templater-obsidian"].templater` (undocumented, probed
+  before use; checked against Templater 2.27.0, `src/core/Templater.ts`). That one call
+  runs the template's code, opens the note in source mode, jumps to `tp.file.cursor()` and
+  applies Templater's own "jump after file name" setting, so the commands behave like
+  Templater's "Create new note from template". The folder is passed as a `TFolder` for
+  the root, since Templater treats an empty folder string as "use the default location".
+- An existing note of that name is opened, never overwritten or numbered. The folder is
+  created first if missing.
+- Defaults are neutral (folder `Cases`, templates empty): the user's own folder and
+  template names belong in their vault's `data.json`, never in the code.
 
 ## Checks before a commit
 
