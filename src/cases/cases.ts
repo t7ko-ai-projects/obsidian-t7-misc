@@ -1,4 +1,12 @@
-import { App, Modal, Notice, Setting, TFile, TFolder } from "obsidian";
+import {
+	App,
+	MarkdownView,
+	Modal,
+	Notice,
+	Setting,
+	TFile,
+	TFolder,
+} from "obsidian";
 import type T7MiscPlugin from "../main";
 import {
 	caseNotePath,
@@ -15,6 +23,19 @@ interface TemplaterCore {
 		filename?: string,
 		openNewNote?: boolean,
 	): Promise<TFile | undefined>;
+}
+
+/** Templater's editor handler (undocumented): moves to tp.file.cursor(). */
+interface TemplaterEditorHandler {
+	jump_to_next_cursor_location(
+		file?: TFile | null,
+		autoJump?: boolean,
+	): Promise<void>;
+}
+
+interface TemplaterApi {
+	core: TemplaterCore;
+	editor: TemplaterEditorHandler | null;
 }
 
 type CaseKind = "case" | "simple";
@@ -42,18 +63,20 @@ export class CasesFeature {
 
 	private ask(kind: CaseKind): void {
 		const title = kind === "case" ? "New case" : "New simple case";
-		new CaseNameModal(this.plugin.app, title, (name) =>
-			this.create(kind, name),
-		).open();
+		// The dialog closes before the note is made, so closing it cannot move
+		// the focus away from the new note's cursor.
+		new CaseNameModal(this.plugin.app, title, caseNameProblem, (name) => {
+			this.create(kind, name).catch((error: unknown) => {
+				new Notice(
+					`Could not create the note: ${error instanceof Error ? error.message : String(error)}`,
+				);
+			});
+		}).open();
 	}
 
-	/** Returns a problem to show in the dialog, or null when done. */
-	private async create(kind: CaseKind, name: string): Promise<string | null> {
+	/** Creates the note; reports problems as notices. */
+	private async create(kind: CaseKind, name: string): Promise<void> {
 		const { app, settings } = this.plugin;
-		const problem = caseNameProblem(name);
-		if (problem) {
-			return problem;
-		}
 
 		const templateSetting =
 			kind === "case"
@@ -66,12 +89,12 @@ export class CasesFeature {
 					? `Template not found: ${templateSetting}`
 					: "Set the template for this command in the Misc (t7) settings.",
 			);
-			return null;
+			return;
 		}
 		const templater = this.templater();
 		if (!templater) {
 			new Notice("Templater is not enabled; this command needs it.");
-			return null;
+			return;
 		}
 
 		const folder = cleanFolder(settings.casesFolder);
@@ -80,18 +103,34 @@ export class CasesFeature {
 		if (existing instanceof TFile) {
 			new Notice(`"${name}" already exists; opened it.`);
 			await app.workspace.getLeaf(false).openFile(existing);
-			return null;
+			return;
 		}
 		if (folder && !app.vault.getAbstractFileByPath(folder)) {
 			await app.vault.createFolder(folder);
 		}
-		await templater.create_new_note_from_template(
+		// Templater opens a note it creates and then, unless its "skip the rename
+		// prompt" setting is on, puts the title into rename mode, which takes the
+		// cursor away from tp.file.cursor(). The name is already chosen here, so
+		// create the note unopened, then open it and jump to the cursor ourselves.
+		const created = await templater.core.create_new_note_from_template(
 			template,
 			folder || app.vault.getRoot(),
 			name,
-			true,
+			false,
 		);
-		return null;
+		if (!created) {
+			return; // Templater has reported the error
+		}
+		const leaf = app.workspace.getLeaf(false);
+		await leaf.openFile(created, {
+			state: { mode: "source" },
+			active: true,
+		});
+		if (leaf.view instanceof MarkdownView) {
+			leaf.view.editor.focus();
+		}
+		// autoJump false: always jump, whatever Templater's auto-jump setting says.
+		await templater.editor?.jump_to_next_cursor_location(created, false);
 	}
 
 	private findTemplate(setting: string): TFile | null {
@@ -111,30 +150,43 @@ export class CasesFeature {
 		return linked && linked.extension === "md" ? linked : null;
 	}
 
-	private templater(): TemplaterCore | null {
+	private templater(): TemplaterApi | null {
 		const plugins = (
 			this.plugin.app as unknown as {
 				plugins?: { plugins?: Record<string, unknown> };
 			}
 		).plugins?.plugins;
 		const templaterPlugin = plugins?.["templater-obsidian"] as
-			{ templater?: Partial<TemplaterCore> } | undefined;
+			| {
+					templater?: Partial<TemplaterCore>;
+					editor_handler?: Partial<TemplaterEditorHandler>;
+			  }
+			| undefined;
 		const core = templaterPlugin?.templater;
-		return core && typeof core.create_new_note_from_template === "function"
-			? (core as TemplaterCore)
-			: null;
+		if (!core || typeof core.create_new_note_from_template !== "function") {
+			return null;
+		}
+		const editor = templaterPlugin?.editor_handler;
+		return {
+			core: core as TemplaterCore,
+			editor:
+				editor &&
+				typeof editor.jump_to_next_cursor_location === "function"
+					? (editor as TemplaterEditorHandler)
+					: null,
+		};
 	}
 }
 
 /** One-line "Case name" entry; Enter or the button submits. */
 class CaseNameModal extends Modal {
 	private value = "";
-	private busy = false;
 
 	constructor(
 		app: App,
 		private readonly heading: string,
-		private readonly submit: (name: string) => Promise<string | null>,
+		private readonly problemOf: (name: string) => string | null,
+		private readonly accept: (name: string) => void,
 	) {
 		super(app);
 	}
@@ -142,25 +194,15 @@ class CaseNameModal extends Modal {
 	onOpen(): void {
 		this.setTitle(this.heading);
 		const errorEl = this.contentEl.createDiv({ cls: "t7-misc-case-error" });
-		const run = async () => {
-			if (this.busy) {
+		const run = () => {
+			const name = this.value.trim();
+			const problem = this.problemOf(name);
+			if (problem) {
+				errorEl.setText(problem);
 				return;
 			}
-			this.busy = true;
-			try {
-				const problem = await this.submit(this.value.trim());
-				if (problem) {
-					errorEl.setText(problem);
-				} else {
-					this.close();
-				}
-			} catch (error) {
-				errorEl.setText(
-					`Could not create the note: ${error instanceof Error ? error.message : String(error)}`,
-				);
-			} finally {
-				this.busy = false;
-			}
+			this.close();
+			this.accept(name);
 		};
 
 		new Setting(this.contentEl).setName("Case name").addText((text) => {
@@ -171,7 +213,7 @@ class CaseNameModal extends Modal {
 			text.inputEl.addEventListener("keydown", (event) => {
 				if (event.key === "Enter" && !event.isComposing) {
 					event.preventDefault();
-					void run();
+					run();
 				}
 			});
 			window.setTimeout(() => text.inputEl.focus(), 0);
@@ -181,7 +223,7 @@ class CaseNameModal extends Modal {
 			button
 				.setButtonText("Create")
 				.setCta()
-				.onClick(() => void run()),
+				.onClick(() => run()),
 		);
 	}
 

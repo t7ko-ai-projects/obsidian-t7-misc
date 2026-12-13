@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- The case commands put the cursor at `tp.file.cursor()` in the new note. Before, the
+  note's title was left in rename mode (Templater's prompt for a name, which the dialog
+  has already asked for) unless Templater's "skip the rename prompt" setting was on.
+- The name dialog closes before the note is created.
+
 ## 0.2.0
 
 - New commands "Add new case" and "Add new simple case": ask for a name and create the

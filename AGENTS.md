@@ -55,12 +55,18 @@ anything personal there.
 - `src/cases/names.ts` (pure: name checks, folder and template paths) and
   `src/cases/cases.ts` (commands, Templater call, name dialog).
 - The note is made by Templater's `create_new_note_from_template(template, folder, name,
-true)` on `app.plugins.plugins["templater-obsidian"].templater` (undocumented, probed
-  before use; checked against Templater 2.27.0, `src/core/Templater.ts`). That one call
-  runs the template's code, opens the note in source mode, jumps to `tp.file.cursor()` and
-  applies Templater's own "jump after file name" setting, so the commands behave like
-  Templater's "Create new note from template". The folder is passed as a `TFolder` for
-  the root, since Templater treats an empty folder string as "use the default location".
+false)` on `app.plugins.plugins["templater-obsidian"].templater`, which runs the
+  template's code but does not open the note. The plugin then opens it in source mode,
+  focuses the editor and calls `editor_handler.jump_to_next_cursor_location(file, false)`
+  on the same Templater plugin object (`false`: jump regardless of Templater's auto-jump
+  setting). Both are undocumented, probed before use, checked against Templater 2.27.0
+  (`src/core/Templater.ts`, `src/editor/Editor.ts`). Do not pass `true` (open) to
+  Templater: after its own jump it sets the leaf's ephemeral state `rename: "all"` unless
+  its `jump_to_cursor_after_file_name` setting is on, which leaves the cursor in the title
+  (bug in 0.2.0, fixed in 0.2.1). The folder is passed as a `TFolder` for the root, since
+  Templater treats an empty folder string as "use the default location".
+- The name dialog validates the name, closes, and only then the note is created, so the
+  modal's closing cannot take the focus from the new note.
 - An existing note of that name is opened, never overwritten or numbered. The folder is
   created first if missing.
 - Defaults are neutral (folder `Cases`, templates empty): the user's own folder and
