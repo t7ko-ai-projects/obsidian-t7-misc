@@ -12,6 +12,8 @@ export interface T7MiscSettings {
 	statusBar: boolean;
 	/** Tooltip with size and dimensions on images embedded in notes. */
 	hoverTooltip: boolean;
+	/** "Cut image link" and "Copy image link" in the image context menu. */
+	imageLinkMenu: boolean;
 	/** Folder for notes made by the case commands ("" = vault root). */
 	casesFolder: string;
 	/** Template (vault path or name) for "Add new case". */
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: T7MiscSettings = {
 	warnAboveKb: 500,
 	statusBar: true,
 	hoverTooltip: true,
+	imageLinkMenu: true,
 	casesFolder: "Cases",
 	caseTemplate: "",
 	simpleCaseTemplate: "",
@@ -62,6 +65,9 @@ export function normalizeSettings(data: unknown): T7MiscSettings {
 	}
 	if (typeof raw.hoverTooltip === "boolean") {
 		settings.hoverTooltip = raw.hoverTooltip;
+	}
+	if (typeof raw.imageLinkMenu === "boolean") {
+		settings.imageLinkMenu = raw.imageLinkMenu;
 	}
 	for (const key of TEXT_SETTINGS) {
 		const value = raw[key];
@@ -140,6 +146,22 @@ export class T7MiscSettingTab extends PluginSettingTab {
 					.setValue(settings.hoverTooltip)
 					.onChange(async (value) => {
 						settings.hoverTooltip = value;
+						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl).setName("Image links").setHeading();
+
+		new Setting(containerEl)
+			.setName("Cut and copy in the image menu")
+			.setDesc(
+				"Right-click an image in the editor to cut or copy its link text, then paste it elsewhere. The image file stays where it is. Desktop only.",
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setValue(settings.imageLinkMenu)
+					.onChange(async (value) => {
+						settings.imageLinkMenu = value;
 						await this.plugin.saveSettings();
 					}),
 			);

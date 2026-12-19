@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-t7-misc",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "Small uncategorized helpers for Obsidian: image file sizes in the file explorer and status bar",
 	"main": "main.js",
 	"type": "module",

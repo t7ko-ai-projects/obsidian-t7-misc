@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- "Cut image link" and "Copy image link" in the context menu of an image embedded in a
+  note being edited: puts the link text (`![[photo.jpg]]`) on the clipboard, and a cut
+  removes it from the note. The image file is not touched. Desktop only; can be turned
+  off in the settings.
+
 ## 0.2.1
 
 - The case commands put the cursor at `tp.file.cursor()` in the new note. Before, the

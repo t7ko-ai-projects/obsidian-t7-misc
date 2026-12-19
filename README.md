@@ -22,6 +22,18 @@ For deciding quickly whether a freshly added image needs compressing.
 The plugin only reads file metadata and, for the dimensions, loads the image the same
 way Obsidian displays it. It never changes any file.
 
+### Cut and copy image links
+
+Right-click an image embedded in a note while editing (Live Preview or source mode) and
+choose **Cut image link** or **Copy image link**. That puts the link text, such as
+`![[photo.jpg]]`, on the clipboard, and a cut also removes it from the note (with its
+line, if the image was alone on it). Paste it anywhere with Ctrl+V to move or duplicate
+the image in your notes. The image file itself is never moved, copied or renamed.
+
+The items join whatever image menu is already there (Obsidian's or another plugin's,
+such as Image Context Menus). Desktop only; turn them off in the settings. Not in
+reading view.
+
 ### New case notes
 
 Two commands, **Add new case** and **Add new simple case**, ask for a case name and

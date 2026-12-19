@@ -13,6 +13,8 @@ anything personal there.
   `unload()`, is created in `src/main.ts`, and has its own heading and on/off settings in
   `src/settings.ts`. Pure logic goes in a separate file with unit tests in `tests/`.
 - Helpers are read-only unless the user asks otherwise: they must not change vault files.
+  Exceptions the user asked for: the case commands create notes, and "Cut image link"
+  edits the open note's text (never the image file).
 - Desktop and Android: no Node APIs. Anything desktop-only (status bar, hover,
   `app.showInFolder`) is skipped or guarded on mobile.
 - Undocumented internals are allowed only behind a type guard with a fallback, and are
@@ -27,6 +29,7 @@ anything personal there.
 | `src/settings.ts`              | Settings, their validation, settings tab.                    |
 | `src/image-size/format.ts`     | Pure: image extensions, size formatting, embed parsing.      |
 | `src/image-size/image-size.ts` | File explorer labels, status bar, hover tooltip, dimensions. |
+| `src/image-links/`             | "Cut/Copy image link" in the image context menu.             |
 | `src/cases/`                   | "Add new case" commands: name dialog, Templater call.        |
 | `tests/`                       | Node test runner through esbuild (`test.config.mjs`).        |
 | `scripts/release-github.mjs`   | BRAT-compatible GitHub release (tag = version, three files). |
@@ -49,6 +52,23 @@ anything personal there.
   guarded).
 - Hover: one `mouseover` listener on the document; an `img` inside `.internal-embed[src]`
   gets a `title` with size and, once loaded, dimensions.
+
+## Image links: design
+
+- `src/image-links/link-text.ts` (pure: which embed on a line a rendered image stands
+  for, what range a cut deletes) and `src/image-links/image-links.ts` (menu, clipboard,
+  edit).
+- A capture `contextmenu` listener on `document` (desktop only) handles an `img` inside
+  a `.cm-editor`: `EditorView.findFromDOM` on the `.cm-editor` element (it does not
+  search ancestors), `posAtDOM` on the embed element (`.internal-embed` or
+  `.image-embed`), then the line's embeds through `findEmbeds`; the embed whose target
+  matches the element's `src` wins, else the nearest. All public CodeMirror API, no
+  Obsidian internals.
+- Items are added to `Menu.forEvent(event)`, the menu shared by every handler of that
+  right-click, so they join Image Context Menus' items (it uses the same call). Reading
+  view is not handled (no editor to map the image to its text).
+- The edit is a CodeMirror transaction with `userEvent: "delete.cut"` (one undo step).
+  The text is checked again before the edit, in case the note changed meanwhile.
 
 ## Cases: design
 
