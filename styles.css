@@ -23,3 +23,96 @@
 	color: var(--text-error);
 	min-height: 1.5em;
 }
+
+/* File operations: wide windows with collapsible groups; phones keep theirs. */
+body:not(.is-phone) .modal.t7-misc-batch-modal:not(.t7-misc-batch-maximized) {
+	width: min(1100px, 95vw);
+	max-width: 95vw;
+}
+
+.modal.t7-misc-batch-maximized {
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	border-radius: 0;
+}
+
+.t7-misc-batch-maximize {
+	position: absolute;
+	top: var(--size-4-2);
+	inset-inline-end: var(--size-4-12);
+}
+
+.t7-misc-batch-muted {
+	color: var(--text-muted);
+}
+
+.t7-misc-batch-bad {
+	color: var(--text-error);
+}
+
+.t7-misc-batch-warn {
+	color: var(--text-warning);
+}
+
+.t7-misc-batch-input {
+	width: 100%;
+	min-height: 20em;
+	resize: vertical;
+	font-family: var(--font-monospace);
+	font-size: var(--font-smaller);
+}
+
+.t7-misc-batch-progress {
+	width: 100%;
+}
+
+.t7-misc-batch-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin-block: 0.8em;
+}
+
+.t7-misc-batch-group {
+	container-type: inline-size;
+	margin-bottom: 0.6em;
+}
+
+.t7-misc-batch-group > summary {
+	cursor: pointer;
+	font-weight: var(--font-semibold);
+	font-size: var(--h3-size);
+	margin-bottom: 0.3em;
+}
+
+.t7-misc-batch-list {
+	font-family: var(--font-monospace);
+	font-size: var(--font-smaller);
+	padding-left: 1.2em;
+}
+
+.t7-misc-batch-entry {
+	overflow-wrap: anywhere;
+}
+
+/* Wide: path and details in two columns. Narrow: details below the path. */
+@container (min-width: 640px) {
+	.t7-misc-batch-list {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 1.5em;
+		row-gap: 0.2em;
+		list-style: none;
+		padding-left: 0;
+	}
+
+	.t7-misc-batch-list > li {
+		display: contents;
+	}
+
+	.t7-misc-batch-detail {
+		white-space: nowrap;
+	}
+}

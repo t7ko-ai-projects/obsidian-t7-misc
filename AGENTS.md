@@ -14,7 +14,8 @@ anything personal there.
   `src/settings.ts`. Pure logic goes in a separate file with unit tests in `tests/`.
 - Helpers are read-only unless the user asks otherwise: they must not change vault files.
   Exceptions the user asked for: the case commands create notes, and "Cut image link"
-  edits the open note's text (never the image file).
+  edits the open note's text (never the image file); the file batch moves and deletes the
+  files on the user's list.
 - Desktop and Android: no Node APIs. Anything desktop-only (status bar, hover,
   `app.showInFolder`) is skipped or guarded on mobile.
 - Undocumented internals are allowed only behind a type guard with a fallback, and are
@@ -31,6 +32,7 @@ anything personal there.
 | `src/image-size/image-size.ts` | File explorer labels, status bar, hover tooltip, dimensions. |
 | `src/image-links/`             | "Cut/Copy image link" in the image context menu.             |
 | `src/cases/`                   | "Add new case" commands: name dialog, Templater call.        |
+| `src/file-batch/`              | Moves and deletions from a JSON list, their logs and check.  |
 | `tests/`                       | Node test runner through esbuild (`test.config.mjs`).        |
 | `scripts/release-github.mjs`   | BRAT-compatible GitHub release (tag = version, three files). |
 | `scripts/local-build-env.mjs`  | Reads the test-vault plugin path from `.env`.                |
@@ -91,6 +93,39 @@ false)` on `app.plugins.plugins["templater-obsidian"].templater`, which runs the
   created first if missing.
 - Defaults are neutral (folder `Cases`, templates empty): the user's own folder and
   template names belong in their vault's `data.json`, never in the code.
+
+## File batch: design
+
+- Why: files moved or deleted by outside programs came back, because LiveSync missed some
+  deletions and its start-up scan restored the files. So every change goes through
+  `fileManager.renameFile`, `fileManager.trashFile` and `vault.createFolder`, never the
+  adapter. `trashFile` on purpose: the user wants the "Deleted files" setting respected,
+  even when it means permanent deletion (the preview then says so).
+- `plan.ts` (pure: JSON parsing, dry run against a read-only `VaultView`), `runner.ts`
+  (sequential execution over `FileOps`), `ops.ts` (Obsidian behind both), `log.ts` (pure:
+  log model, report, remaining JSON), `livesync.ts` (LiveSync probe), `verify.ts` (pure:
+  when to check and drop logs), `file-batch.ts` (commands, saving, timer), `ui.ts`.
+- Unknown JSON fields are errors, since a misspelled `deletes` would do nothing silently.
+  Paths are compared by `pathKey` (NFC, lower case). Dependent moves are rejected. A
+  case-only rename is skipped without blocking the plan (user's decision).
+- The log is saved to `file-batches.json` in the plugin folder before and after each
+  operation, so a batch cut off by a crash is settled at the next load
+  (`settleInterrupted`). A log file that cannot be parsed is never overwritten.
+- Check for files that came back: a batch belongs to a session (one run of LiveSync, or of
+  Obsidian without it; held on `window` so that reloading this plugin does not start a new
+  one). In a later session, a 5 s timer checks early once LiveSync's start-up scan is over
+  and finally once it has also synced. A clean final check drops the log; otherwise it is
+  checked again next session. Logs with unfinished operations stay until the user deletes
+  them. A `rename` event onto an old path stops watching it; LiveSync restores by creating.
+- LiveSync internals read (undocumented, checked against 1.0.57, never changed):
+  `core.services.appLifecycle.isReady()` (set after the start-up scan),
+  `core.services.replicator.replicationStatics.value.syncStatus` (NOT_CONNECTED at each
+  start, COMPLETED or PAUSED after a sync) and queue counters. If they are missing, only
+  early checks run and logs are not dropped.
+- Also undocumented, guarded: `vault.getConfig` for `trashOption` and `alwaysUpdateLinks`.
+- The windows follow the digest window of the sibling integrity plugin. Closing the window
+  during a run cancels it.
+- Tests use the in-memory `tests/helpers/fake-app.ts`; never test against a real vault.
 
 ## Checks before a commit
 

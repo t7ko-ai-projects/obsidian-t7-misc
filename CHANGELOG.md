@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- New command "Move and delete files from a list": paste a JSON list, review a dry run,
+  then let Obsidian move, rename and delete the files one at a time, with progress,
+  cancellation and a report.
+- Each batch is logged. After a restart (and a sync, with Self-hosted LiveSync) the plugin
+  checks that no old file came back, then removes the log. New command "Show file
+  operation logs".
+
 ## 0.3.0
 
 - "Cut image link" and "Copy image link" in the context menu of an image embedded in a

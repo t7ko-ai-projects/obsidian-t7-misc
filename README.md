@@ -46,6 +46,41 @@ Set them up in the plugin's settings: the folder (created if missing) and one te
 per command, as a vault path (`Templates/case.md`, `/case`) or a note name. Needs the
 Templater plugin enabled.
 
+### Move and delete files from a list
+
+The command **Move and delete files from a list** takes a list of file operations as
+JSON, for example one prepared by an AI assistant, and carries them out through Obsidian
+itself, so links are updated and sync plugins notice the changes:
+
+```json
+{
+  "version": 1,
+  "moves": [
+    { "from": "Inbox/Note.md", "to": "Projects/2026/Note.md" },
+    { "from": "Inbox/img/photo.jpg", "to": "Projects/2026/img/photo.jpg" }
+  ],
+  "deletes": ["Inbox/Old note.md"]
+}
+```
+
+1. Paste the JSON and choose **Validate and preview**.
+2. The dry run lists every planned change with errors and warnings, such as a file that is
+   to be deleted but is still linked from other notes. Nothing is changed yet.
+3. **Execute** checks the list once more, then does all moves and then all deletions, one
+   at a time. It can be cancelled between operations and stops at the first error.
+4. The report can be copied, and so can the operations not attempted, as JSON for another
+   run. Completed operations are not undone.
+
+Paths are relative to the vault, with file extensions. Only single files are supported;
+existing files are never overwritten, and missing folders are created. A rename that only
+changes upper and lower case is skipped. Deleted files go where Obsidian's **Deleted files**
+setting sends them, which can mean permanent deletion; the preview says so.
+
+Each batch leaves a log in the plugin's folder. After Obsidian has been restarted and, with
+Self-hosted LiveSync, has synced, the plugin checks that no moved or deleted file came back
+at its old path. If none did, the log is removed; otherwise a notice appears. The command
+**Show file operation logs** lists the logs.
+
 ## Installation
 
 Not in the community plugin list. Either:
